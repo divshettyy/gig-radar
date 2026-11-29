@@ -113,6 +113,9 @@ _SCAM_PATTERNS = [
     r"(?:processing|application|onboarding|background[- ]check|admin(?:istration)?) fee",
     r"refundable deposit", r"re-?shipping", r"package (?:forwarding|reshipping)",
     r"money (?:mule|transfer agent)", r"payment processing agent", r"receive (?:a |the )?(?:check|cheque) (?:and|then)",
+    r"(?:upfront|up-front|advance) (?:payment|fee|investment) (?:is )?(?:required|needed)",
+    r"you (?:will |must |need to )?(?:pay|purchase) for (?:your own )?(?:training|certification|software|equipment|background check)",
+    r"(?:hired|start(?:ing)?) (?:immediately|today) (?:with )?no interview", r"no interview (?:needed|required|necessary)",
     r"(?:buy|purchase|pay(?:ment)?(?: in| with| by)?|send|wire|redeem|scratch) (?:us |the |some |your )?(?:\w+ )?gift ?cards?",
 ]
 _SCAM_RE = re.compile("|".join(_SCAM_PATTERNS), re.I)

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Scam filter**: added up-front/advance payment-required, pay-for-your-own-training/certification and no-interview-hire patterns. 2 new tests.
+
 - **Scam filter coverage**: added pay-to-apply fee variants (processing/application/onboarding/background-check/admin fee, refundable deposit) and reshipping / money-mule / cheque-forwarding patterns. Legit gigs mentioning payment processing APIs, onboarding flows or shipping integrations are kept. 2 new tests.
 
 - **Failure backoff**: a feed that errors (down, 429 rate-limit) now waits 2 min, doubling per consecutive failure up to 1 h, before the next retry, instead of being hit every cycle. Success resets it; `--force` bypasses it. 3 new tests.
