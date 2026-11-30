@@ -49,3 +49,13 @@ def test_more_title_hits_win_over_earlier_domain():
 
 def test_none_inputs_are_safe():
     assert classify.classify(None, None, None) == "other"
+
+
+class CompanySuffix(unittest.TestCase):
+    def test_legal_suffix_ignored(self):
+        self.assertEqual(store.content_key("Writer", "Acme Pvt Ltd"), store.content_key("Writer", "Acme"))
+        self.assertEqual(store.content_key("Writer", "Acme LLC"), store.content_key("Writer", "acme"))
+
+    def test_different_companies_still_distinct(self):
+        self.assertNotEqual(store.content_key("Writer", "Acme Labs"), store.content_key("Writer", "Acme"))
+        self.assertEqual(store.content_key("Writer", "Co"), "co|writer")

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Dedupe**: company names are normalised without trailing legal suffixes (Inc, LLC, Ltd, Pvt Ltd, GmbH…), so "Acme Pvt Ltd" and "Acme" cross-posts collapse. 2 new tests.
+
 - **Scam filter**: added up-front/advance payment-required, pay-for-your-own-training/certification and no-interview-hire patterns. 2 new tests.
 
 - **Scam filter coverage**: added pay-to-apply fee variants (processing/application/onboarding/background-check/admin fee, refundable deposit) and reshipping / money-mule / cheque-forwarding patterns. Legit gigs mentioning payment processing APIs, onboarding flows or shipping integrations are kept. 2 new tests.

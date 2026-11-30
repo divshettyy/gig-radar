@@ -33,10 +33,20 @@ def init():
 _NON_ALNUM = re.compile(r"[^a-z0-9]+")
 _NOISE = re.compile(r"\b(remote|worldwide|freelance|contract|full[- ]?time|part[- ]?time|m/f/d|f/m/d)\b")
 
+_CO_SUFFIX = re.compile(r"\s(inc|llc|ltd|limited|gmbh|corp|corporation|co|company|pvt|plc|ag|bv|sa)$")
+
+def _company_norm(company):
+    c = _NON_ALNUM.sub(" ", str(company or "").lower()).strip()
+    # strip trailing legal suffixes ("Acme Inc" == "Acme"), repeatedly ("Acme Pvt Ltd")
+    prev = None
+    while prev != c:
+        prev, c = c, _CO_SUFFIX.sub("", c)
+    return c
+
 def content_key(title, company):
     """Normalised (company, title) identity used to collapse cross-posted gigs."""
     t = _NON_ALNUM.sub(" ", _NOISE.sub(" ", str(title or "").lower())).strip()
-    c = _NON_ALNUM.sub(" ", str(company or "").lower()).strip()
+    c = _company_norm(company)
     return (c + "|" + t) if (t and c) else ""
 
 _TRACKING = re.compile(r"^(utm_.*|ref|ref_src|source|src|fbclid|gclid|mc_.*)$", re.I)
