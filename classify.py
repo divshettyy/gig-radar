@@ -4,7 +4,8 @@ import re
 DOMAINS = [
     ("ai", "AI / Chatbot / Automation",
      ["chatbot", "gpt", "llm", "prompt", "automation", "zapier", "make.com", "n8n",
-      "ai agent", "openai", "anthropic", "rag", "workflow", "conversational"]),
+      "ai agent", "openai", "anthropic", "rag", "workflow", "conversational",
+      "ai ", "ai-", "ai/", "machine learning", "claude", "agentic", "generative", "ml engineer"]),
     ("write", "Writing / Content",
      ["writer", "writing", "content", "blog", "copywriter", "copywriting", "article",
       "editor", "ghostwriter", "journalist", "seo content", "wordpress"]),
@@ -24,7 +25,7 @@ DOMAINS = [
      ["translation", "translate", "localization", "localisation", "subtitle",
       "proofread", "bilingual", "transcription", "transcribe"]),
     ("sheet", "Spreadsheet / Excel",
-     ["excel", "spreadsheet", "google sheets", "vlookup", "pivot", "apps script", "macro"]),
+     ["excel", "spreadsheet", "google sheets", "airtable", "vlookup", "pivot", "apps script", "macro"]),
     ("market", "Email / Ads / Marketing",
      ["email", "newsletter", "klaviyo", "marketing", "ad copy", "ads", "campaign",
       "social media", "ugc", "growth"]),

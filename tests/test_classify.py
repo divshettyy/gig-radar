@@ -96,3 +96,20 @@ class TestSourceSpecificRules(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_ai_role_titles_classify_as_ai():
+    from classify import classify
+    for title in ["AI Engineer", "Claude agent builder", "Generative AI Specialist", "AI-powered workflow builder"]:
+        assert classify(title, [], "") == "ai", title
+
+
+def test_ai_keyword_not_matched_mid_word():
+    from classify import classify
+    for title in ["Airline booking agent", "Chai tea blogger", "Aid worker content writer"]:
+        assert classify(title, [], "") != "ai", title
+
+
+def test_airtable_is_sheet():
+    from classify import classify
+    assert classify("Airtable consultant", [], "") == "sheet"

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Classifier**: "AI Engineer"/"Claude agent builder"-style titles now map to AI (were code/other); Airtable maps to Spreadsheet. Word-boundary safe ("Airline", "Chai" stay out). 3 new tests. Note: dashboard.html keeps its own keyword copy.
+
 - **Dedupe**: company names are normalised without trailing legal suffixes (Inc, LLC, Ltd, Pvt Ltd, GmbH…), so "Acme Pvt Ltd" and "Acme" cross-posts collapse. 2 new tests.
 
 - **Scam filter**: added up-front/advance payment-required, pay-for-your-own-training/certification and no-interview-hire patterns. 2 new tests.
