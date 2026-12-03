@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Scam filter (pass 1)**: flags chat-app-only interviews (Telegram/WhatsApp/Signal), ID/passport/SSN requests before applying, and requests for seed phrases/private keys. Legit Telegram-bot and wallet-dev gigs are kept. 2 new tests.
+
 - **Classifier**: "AI Engineer"/"Claude agent builder"-style titles now map to AI (were code/other); Airtable maps to Spreadsheet. Word-boundary safe ("Airline", "Chai" stay out). 3 new tests. Note: dashboard.html keeps its own keyword copy.
 
 - **Dedupe**: company names are normalised without trailing legal suffixes (Inc, LLC, Ltd, Pvt Ltd, GmbH…), so "Acme Pvt Ltd" and "Acme" cross-posts collapse. 2 new tests.

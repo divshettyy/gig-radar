@@ -117,6 +117,9 @@ _SCAM_PATTERNS = [
     r"(?:upfront|up-front|advance) (?:payment|fee|investment) (?:is )?(?:required|needed)",
     r"you (?:will |must |need to )?(?:pay|purchase) for (?:your own )?(?:training|certification|software|equipment|background check)",
     r"(?:hired|start(?:ing)?) (?:immediately|today) (?:with )?no interview", r"no interview (?:needed|required|necessary)",
+    r"(?:interview|chat|contact us|message us|text us|dm us|reach (?:out )?(?:to )?us) (?:only )?(?:via|on|through|at) (?:whats ?app|telegram|signal)",
+    r"(?:send|provide|submit) (?:us )?(?:a )?(?:copy of )?(?:your )?(?:passport|ssn|social security|bank (?:login|password)|id card) (?:before|to apply|to get started)",
+    r"(?:share|send|provide|enter|give) (?:us )?(?:your|the) (?:seed phrase|private key|recovery phrase)",
     r"(?:buy|purchase|pay(?:ment)?(?: in| with| by)?|send|wire|redeem|scratch) (?:us |the |some |your )?(?:\w+ )?gift ?cards?",
 ]
 _SCAM_RE = re.compile("|".join(_SCAM_PATTERNS), re.I)
