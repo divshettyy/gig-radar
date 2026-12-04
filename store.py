@@ -5,14 +5,20 @@ import json
 import sqlite3
 import threading
 import time
+import contextlib
 
 DB = os.path.join(os.path.dirname(__file__), "gigradar.db")
 _lock = threading.Lock()
 
+@contextlib.contextmanager
 def _conn():
     c = sqlite3.connect(DB)
     c.row_factory = sqlite3.Row
-    return c
+    try:
+        with c:
+            yield c
+    finally:
+        c.close()
 
 def init():
     with _lock, _conn() as c:
@@ -25,10 +31,11 @@ def init():
         # Cross-feed duplicate detection: the same gig is often posted on
         # several feeds under different ids.
         c.execute("CREATE TABLE IF NOT EXISTS seen_keys(key TEXT PRIMARY KEY)")
-        for r in c.execute("SELECT title, company, url FROM jobs").fetchall():
-            for k in (content_key(r["title"], r["company"]), url_key(r["url"])):
-                if k:
-                    c.execute("INSERT OR IGNORE INTO seen_keys(key) VALUES(?)", (k,))
+        if not c.execute("SELECT 1 FROM seen_keys LIMIT 1").fetchone():
+            for r in c.execute("SELECT title, company, url FROM jobs").fetchall():
+                for k in (content_key(r["title"], r["company"]), url_key(r["url"])):
+                    if k:
+                        c.execute("INSERT OR IGNORE INTO seen_keys(key) VALUES(?)", (k,))
 
 _NON_ALNUM = re.compile(r"[^a-z0-9]+")
 _NOISE = re.compile(r"\b(remote|worldwide|freelance|contract|full[- ]?time|part[- ]?time|m/f/d|f/m/d)\b")

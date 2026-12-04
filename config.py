@@ -1,14 +1,55 @@
 """Load configuration from .env (if present) and the environment."""
 import os
-from dotenv import load_dotenv
+
+try:
+    from dotenv import load_dotenv
+except ImportError:
+    def load_dotenv(path=None, **_kw):
+        """Minimal .env fallback when python-dotenv is not installed."""
+        if not path or not os.path.isfile(path):
+            return False
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                if line.startswith("export "):
+                    line = line[7:].strip()
+                k, v = line.split("=", 1)
+                k, v = k.strip(), v.strip()
+                if len(v) >= 2 and v[0] == v[-1] and v[0] in ('"', "'"):
+                    v = v[1:-1]
+                if k and k not in os.environ:
+                    os.environ[k] = v
+        return True
 
 load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
 def _get(k, d=""):
     return (os.environ.get(k) or d).strip()
 
-POLL_INTERVAL = int(_get("POLL_INTERVAL", "1200") or 1200)
-PORT = int(_get("PORT", "8787") or 8787)
+def _int(k, default, minimum=None, maximum=None):
+    raw = _get(k)
+    if not raw:
+        val = default
+    else:
+        try:
+            val = int(raw)
+        except ValueError:
+            val = default
+    if minimum is not None and val < minimum:
+        val = minimum
+    if maximum is not None and val > maximum:
+        val = maximum
+    return val
+
+def _port(k, default=8787):
+    val = _int(k, default)
+    return val if 1 <= val <= 65535 else default
+
+MIN_POLL_INTERVAL = 300
+POLL_INTERVAL = _int("POLL_INTERVAL", 1200, minimum=MIN_POLL_INTERVAL)
+PORT = _port("PORT", 8787)
 
 # Generic client identity. We never put the user's personal email/name in
 # outbound User-Agent headers (privacy); job boards only need a stable UA.

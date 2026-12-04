@@ -1,5 +1,6 @@
 """Fetch all due sources, store new jobs, send alerts. One cycle per call."""
 import time
+import threading
 from concurrent.futures import ThreadPoolExecutor
 
 import store
@@ -11,6 +12,7 @@ STATUS = {}  # name -> {"state": ok|bad|skip, "n": int, "at": ts, "err": str}
 FAILS = {}   # name -> (consecutive failures, last failure ts); in-memory backoff
 BACKOFF_BASE = 120       # seconds after the first failure
 BACKOFF_MAX = 3600       # never wait longer than an hour between retries
+_cycle_lock = threading.Lock()
 
 
 def backoff_remaining(name, now):
@@ -25,10 +27,15 @@ def backoff_remaining(name, now):
 
 
 def poll_cycle(force=False):
+    with _cycle_lock:
+        return _poll_cycle(force=force)
+
+
+def _poll_cycle(force=False):
     store.init()
     now = time.time()
     collected = []
-    succeeded = 0
+    fetched_ok = []
     backlog = set()   # sources fetched for the first time: their jobs are old, not news
     due = []
     for name, fn, ttl in SOURCES:
@@ -65,8 +72,7 @@ def poll_cycle(force=False):
             for j in jobs:
                 j["_feed"] = name
             collected.extend(jobs)
-            succeeded += 1
-            store.mark_fetch(name)
+            fetched_ok.append(name)
             FAILS.pop(name, None)
             STATUS[name] = {"state": "ok", "n": len(jobs), "at": int(now), "err": ""}
         except Exception as e:
@@ -83,6 +89,8 @@ def poll_cycle(force=False):
             uniq.append(j)
 
     fresh = store.upsert_jobs(uniq)
+    for name in fetched_ok:
+        store.mark_fetch(name)
     try:
         store.prune()
     except Exception as e:   # housekeeping must never block alerts
@@ -96,7 +104,7 @@ def poll_cycle(force=False):
 
     first_run = not store.seeded()
     if first_run:
-        if succeeded:   # with every feed down nothing is seeded yet; try again next cycle
+        if fetched_ok:   # with every feed down nothing is seeded yet; try again next cycle
             store.mark_seeded()
         print("[poll] first run: seeded %d jobs, no alerts this pass" % stored)
         return []

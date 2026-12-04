@@ -19,8 +19,9 @@ WS_RE = re.compile(r"\s+")
 def strip_html(s):
     if not s:
         return ""
-    s = TAG_RE.sub(" ", str(s))
-    s = html.unescape(s)
+    s = str(s)
+    for _ in range(2):
+        s = TAG_RE.sub(" ", html.unescape(s))
     return WS_RE.sub(" ", s).strip()
 
 def _get(url, headers=None, timeout=15):
@@ -35,6 +36,8 @@ def _get(url, headers=None, timeout=15):
 
 def src_remoteok():
     data = _get("https://remoteok.com/api").json()
+    if not isinstance(data, list):
+        raise RuntimeError("RemoteOK returned non-list payload: %s" % type(data).__name__)
     out = []
     for j in data[1:]:
         if not isinstance(j, dict) or not j.get("position"):
@@ -248,7 +251,12 @@ def src_upwork():
                       headers={"Authorization": "Bearer " + config.UPWORK_ACCESS_TOKEN,
                                "User-Agent": config.USER_AGENT})
     r.raise_for_status()
-    edges = (((r.json() or {}).get("data") or {})
+    payload = r.json()
+    if not isinstance(payload, dict) or payload.get("errors"):
+        if isinstance(payload, dict) and payload.get("errors"):
+            print("[upwork] graphql errors:", payload["errors"])
+        return []
+    edges = ((payload.get("data") or {})
              .get("marketplaceJobPostingsSearch") or {}).get("edges") or []
     out = []
     for e in edges:

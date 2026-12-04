@@ -1,9 +1,12 @@
 """Email + SMS alerts for new gigs. Safe no-ops if unconfigured."""
+import re
 import smtplib
 from email.mime.text import MIMEText
 import requests
 
 import config
+
+_TWILIO_SID_RE = re.compile(r"^AC[A-Za-z0-9]+\Z")
 
 def _digest(jobs, limit=15):
     lines = []
@@ -37,6 +40,9 @@ def send_email(jobs):
 
 def send_sms(jobs):
     if not config.sms_enabled() or not jobs:
+        return False
+    if not isinstance(config.TWILIO_SID, str) or not _TWILIO_SID_RE.match(config.TWILIO_SID):
+        print("[notify] invalid TWILIO_SID format")
         return False
     top = jobs[0]
     body = "Gig Radar: %d new gig(s). Top: %s%s" % (
