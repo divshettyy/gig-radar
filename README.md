@@ -11,7 +11,7 @@
 Gig Radar is split into two parts:
 
 - **Frontend (public, read-only):** the shareable dashboard above — 6 public remote-job feeds and the 40+ portal directory, no account, no secrets.
-- **Backend (this repo):** a small local Flask service that polls those same public feeds *and* your own authenticated accounts (Reddit r/forhire, Freelancer.com, optionally Upwork), dedupes everything into a local SQLite database, serves its own richer dashboard at `http://localhost:8787`, and fires an **email and/or SMS alert** on new gigs. All credentials stay in a local `.env` file and never leave the machine.
+- **Backend (this repo):** a small local Flask service that polls those same public feeds *and* your own authenticated accounts (Reddit r/forhire, Freelancer.com, optionally Upwork), dedupes everything into a local SQLite database, serves its own richer dashboard at `http://localhost:8787`, and fires an **email and/or SMS alert** on new gigs. Configure credentials in the backend’s local `.env`. Enabled integrations authenticate to their providers. Email alerts use Gmail SMTP and SMS alerts use Twilio. Keep `.env` out of shared dashboards and exports.
 
 ## How it works
 
