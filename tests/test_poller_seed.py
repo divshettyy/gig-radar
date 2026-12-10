@@ -30,6 +30,31 @@ class Seeding(unittest.TestCase):
             poller.poll_cycle(force=True)
             al.assert_called_once()
 
+    def test_backlog_copy_does_not_suppress_established_feed_alert(self):
+        for same_id in (True, False):
+            for backlog_first in (True, False):
+                with self.subTest(same_id=same_id, backlog_first=backlog_first):
+                    _fresh_db()
+                    base = {"title": "Remote Python developer", "company": "Example",
+                            "url": "https://example.test/jobs/42", "loc": "Remote"}
+                    established_job = dict(base, id="live")
+                    backlog_job = dict(base, id="live" if same_id else "imported")
+                    backlog_only = dict(base, id="old", title="Remote data analyst",
+                                        url="https://example.test/jobs/7")
+                    with mock.patch.object(poller, "SOURCES", [("live", lambda: [], 0)]):
+                        poller.poll_cycle(force=True)
+                    feeds = [("live", lambda: [established_job], 0),
+                             ("new", lambda: [backlog_job, backlog_only], 0)]
+                    if backlog_first:
+                        feeds.reverse()
+                    with mock.patch.object(poller, "SOURCES", feeds), \
+                            mock.patch.object(poller.notify, "alert") as alert:
+                        fresh = poller.poll_cycle(force=True)
+                        self.assertEqual([j["id"] for j in fresh], ["live"])
+                        self.assertEqual(poller.poll_cycle(force=True), [])
+                        alert.assert_called_once_with(fresh)
+                    self.assertEqual({j["id"] for j in store.recent()}, {"live", "old"})
+
     def test_one_job_with_a_non_string_tag_does_not_drop_the_whole_feed(self):
         # A malformed tag used to raise in keep()'s filter comprehension, which
         # poll_cycle's per-feed try/except swallowed -- losing every job in the

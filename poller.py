@@ -80,6 +80,11 @@ def _poll_cycle(force=False):
             STATUS[name] = {"state": "bad", "n": 0, "at": int(now), "err": str(e)[:160]}
             print("[poll] %s failed: %s" % (name, e))
 
+    # Store established feeds first. A new feed may contain the same opening
+    # in its backlog; that copy must not suppress a fresh alert from an
+    # established feed during either ID or database deduplication.
+    collected.sort(key=lambda job: job["_feed"] in backlog)
+
     # dedupe within this batch by id
     seen_ids = set()
     uniq = []
