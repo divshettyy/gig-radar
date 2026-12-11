@@ -266,3 +266,18 @@ def test_config_switches(monkeypatch):
         monkeypatch.setattr(config, k, "x")
     assert config.email_enabled() is True
     assert "@" not in config.USER_AGENT
+
+
+def test_failed_refresh_preserves_last_digest(monkeypatch, tmp_path):
+    monkeypatch.setattr(digest, "__file__", str(tmp_path / "digest.py"))
+    table(monkeypatch, RemoteOK=[job(1)])
+    digest.main()
+    path, = (tmp_path / "digests").iterdir()
+    previous = path.read_bytes()
+    table(monkeypatch, RemoteOK=RuntimeError("unavailable"))
+    with pytest.raises(SystemExit, match="Every feed failed"):
+        digest.main()
+    assert path.read_bytes() == previous
+    table(monkeypatch, RemoteOK=[])
+    digest.main()
+    assert "0 remote" in path.read_text(encoding="utf-8")
