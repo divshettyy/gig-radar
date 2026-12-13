@@ -5,6 +5,7 @@ import json
 import sqlite3
 import threading
 import time
+import unicodedata
 import contextlib
 
 DB = os.path.join(os.path.dirname(__file__), "gigradar.db")
@@ -31,19 +32,31 @@ def init():
         # Cross-feed duplicate detection: the same gig is often posted on
         # several feeds under different ids.
         c.execute("CREATE TABLE IF NOT EXISTS seen_keys(key TEXT PRIMARY KEY)")
-        if not c.execute("SELECT 1 FROM seen_keys LIMIT 1").fetchone():
-            for r in c.execute("SELECT title, company, url FROM jobs").fetchall():
+        # Backfill the Unicode keys once, keeping keys for already-pruned listings.
+        current = c.execute("SELECT 1 FROM meta WHERE key='seen_key_version' AND val='2'")
+        if not current.fetchone() or not c.execute("SELECT 1 FROM seen_keys LIMIT 1").fetchone():
+            for r in c.execute("SELECT title, company, url FROM jobs"):
                 for k in (content_key(r["title"], r["company"]), url_key(r["url"])):
                     if k:
                         c.execute("INSERT OR IGNORE INTO seen_keys(key) VALUES(?)", (k,))
+            c.execute("INSERT OR REPLACE INTO meta(key, val) VALUES('seen_key_version', '2')")
 
-_NON_ALNUM = re.compile(r"[^a-z0-9]+")
+
+def _words(value):
+    # Preserve letter marks in scripts such as Kannada as well as base letters.
+    text = unicodedata.normalize("NFC", value.lower())
+    return " ".join("".join(
+        ch if ch.isalnum() or unicodedata.category(ch).startswith("M") else " "
+        for ch in text
+    ).split())
+
+
 _NOISE = re.compile(r"\b(remote|worldwide|freelance|contract|full[- ]?time|part[- ]?time|m/f/d|f/m/d)\b")
 
 _CO_SUFFIX = re.compile(r"\s(inc|llc|ltd|limited|gmbh|corp|corporation|co|company|pvt|plc|ag|bv|sa)$")
 
 def _company_norm(company):
-    c = _NON_ALNUM.sub(" ", str(company or "").lower()).strip()
+    c = _words(str(company or ""))
     # strip trailing legal suffixes ("Acme Inc" == "Acme"), repeatedly ("Acme Pvt Ltd")
     prev = None
     while prev != c:
@@ -52,7 +65,7 @@ def _company_norm(company):
 
 def content_key(title, company):
     """Normalised (company, title) identity used to collapse cross-posted gigs."""
-    t = _NON_ALNUM.sub(" ", _NOISE.sub(" ", str(title or "").lower())).strip()
+    t = _words(_NOISE.sub(" ", str(title or "").lower()))
     c = _company_norm(company)
     return (c + "|" + t) if (t and c) else ""
 
@@ -66,7 +79,14 @@ def url_key(url):
     u = str(url or "").strip()
     if not u.lower().startswith(("http://", "https://")):
         return ""
-    sp = urlsplit(u)
+    try:
+        sp = urlsplit(u)
+        if not sp.hostname or any(ch.isspace() for ch in sp.netloc):
+            return ""
+        # Access the parsed port so malformed and out-of-range values fail here.
+        _ = sp.port
+    except ValueError:
+        return ""
     host = sp.netloc.lower()
     host = host[4:] if host.startswith("www.") else host
     path = sp.path.rstrip("/")
