@@ -1,7 +1,7 @@
 """Produce a dated Markdown digest of fresh, Claude-doable, remote gigs from the
 public feeds. Used by the cloud routine (no secrets needed) and runnable locally.
 
-Writes digests/<UTC-date>.md and prints a one-line summary.
+Write a dated digest, keeping partial results separate during feed outages.
 """
 import os
 import tempfile
@@ -51,6 +51,10 @@ def _link(u):
 def to_md(jobs, status):
     today = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
     out = ["# Gig Radar digest - %s (UTC)" % today, ""]
+    available = sum(isinstance(value, int) for value in status.values())
+    if available < len(status):
+        out.extend([f"> **Partial digest** · {available} of {len(status)} feeds responded. "
+                    "Missing listings may return when the other feeds recover.", ""])
     out.append("%d remote, Claude-doable gigs. Verify on the source before applying; "
                "never pay a training fee.\n" % min(len(jobs), TOP))
     by_dom = {}
@@ -77,15 +81,26 @@ def main():
     today, md = to_md(jobs, status)
     d = os.path.join(os.path.dirname(__file__), "digests")
     os.makedirs(d, exist_ok=True)
-    path = os.path.join(d, today + ".md")
+    complete = all(isinstance(value, int) for value in status.values())
+    partial_path = os.path.join(d, today + ".partial.md")
+    path = os.path.join(d, today + ".md") if complete else partial_path
     fd, staged = tempfile.mkstemp(dir=d, suffix=".tmp")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(md)
+            f.flush()
+            os.fsync(f.fileno())
         os.replace(staged, path)
     finally:
         if os.path.exists(staged):
             os.unlink(staged)
+    if complete:
+        try:
+            os.unlink(partial_path)
+        except FileNotFoundError:
+            pass
+        except OSError:
+            print("Could not remove the older partial digest at " + partial_path)
     print("wrote %s (%d gigs). sources=%s" % (path, min(len(jobs), TOP), status))
 
 if __name__ == "__main__":

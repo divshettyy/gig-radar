@@ -128,6 +128,13 @@ Generate a standalone Markdown digest (no secrets needed, public feeds only):
 ./venv/bin/python digest.py   # writes digests/<UTC-date>.md
 ```
 
+When only some feeds respond, the command writes `digests/<UTC-date>.partial.md`
+and shows how many feeds responded. A partial run keeps any complete digest
+for that day intact. If every feed fails, the command exits with an error
+and keeps both files. The next complete run replaces the daily digest and
+clears the temporary partial edition. A successful feed with zero matches
+still counts as available. Run one digest writer at a time.
+
 ## Security
 
 This has been reviewed for the risks that matter for a credential-holding

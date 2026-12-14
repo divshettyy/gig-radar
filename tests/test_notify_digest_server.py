@@ -281,3 +281,55 @@ def test_failed_refresh_preserves_last_digest(monkeypatch, tmp_path):
     table(monkeypatch, RemoteOK=[])
     digest.main()
     assert "0 remote" in path.read_text(encoding="utf-8")
+
+
+def test_outage_recovery_keeps_complete_digest_and_labels_partial_results(monkeypatch, tmp_path):
+    monkeypatch.setattr(digest, "__file__", str(tmp_path / "digest.py"))
+    table(monkeypatch, RemoteOK=[job(1)], Jobicy=[job(2)])
+    digest.main()
+    complete, = (tmp_path / "digests").iterdir()
+    saved = complete.read_bytes()
+
+    table(monkeypatch, RemoteOK=[], Jobicy=TimeoutError("retry later"))
+    digest.main()
+    assert complete.read_bytes() == saved
+    partial = complete.with_suffix(".partial.md")
+    assert "Partial digest" in partial.read_text(encoding="utf-8")
+    assert "1 of 2 feeds" in partial.read_text(encoding="utf-8")
+
+    table(monkeypatch, RemoteOK=[job(3)], Jobicy=TimeoutError("retry later"))
+    digest.main()
+    assert "Python developer 3" in partial.read_text(encoding="utf-8")
+    saved_partial = partial.read_bytes()
+    table(monkeypatch, RemoteOK=TimeoutError(), Jobicy=TimeoutError())
+    with pytest.raises(SystemExit, match="Every feed failed"):
+        digest.main()
+    assert complete.read_bytes() == saved
+    assert partial.read_bytes() == saved_partial
+
+    table(monkeypatch, RemoteOK=[job(4)], Jobicy=[])
+    digest.main()
+    assert "Python developer 4" in complete.read_text(encoding="utf-8")
+    assert "Partial digest" not in complete.read_text(encoding="utf-8")
+    assert not partial.exists()
+
+
+def test_interrupted_digest_publication_preserves_both_files(monkeypatch, tmp_path):
+    monkeypatch.setattr(digest, "__file__", str(tmp_path / "digest.py"))
+    table(monkeypatch, A=[job(1)], B=[])
+    digest.main()
+    table(monkeypatch, A=[job(2)], B=TimeoutError())
+    digest.main()
+    directory = tmp_path / "digests"
+    before = {f.name: f.read_bytes() for f in directory.iterdir()}
+    assert len(before) == 2
+
+    def interrupt(*_):
+        raise OSError("interrupted")
+
+    monkeypatch.setattr(digest.os, "replace", interrupt)
+    for result in [[], TimeoutError()]:
+        table(monkeypatch, A=[job(3)], B=result)
+        with pytest.raises(OSError, match="interrupted"):
+            digest.main()
+        assert {f.name: f.read_bytes() for f in directory.iterdir()} == before
