@@ -133,7 +133,11 @@ and shows how many feeds responded. A partial run keeps any complete digest
 for that day intact. If every feed fails, the command exits with an error
 and keeps both files. The next complete run replaces the daily digest and
 clears the temporary partial edition. A successful feed with zero matches
-still counts as available. Run one digest writer at a time.
+still counts as available. Overlapping runs exit with a message before
+fetching any feeds. This uses a local SQLite writer lock separate from
+the job database. Leave `.digest-writer.sqlite3` in place. The operating
+system releases the lock even if the writer is stopped unexpectedly.
+Use a local directory with working file locks.
 
 ## Security
 

@@ -3,7 +3,9 @@ public feeds. Used by the cloud routine (no secrets needed) and runnable locally
 
 Write a dated digest, keeping partial results separate during feed outages.
 """
+from contextlib import closing
 import os
+import sqlite3
 import tempfile
 import datetime
 
@@ -75,6 +77,20 @@ def to_md(jobs, status):
     return today, "\n".join(out)
 
 def main():
+    # SQLite holds an OS-backed writer lock for the duration of this run.
+    # Keep it independent of the jobs database and never unlink the lock file.
+    lock = os.path.join(os.path.dirname(__file__), ".digest-writer.sqlite3")
+    with closing(sqlite3.connect(lock, timeout=0, isolation_level=None)) as connection:
+        try:
+            connection.execute("BEGIN IMMEDIATE")
+        except sqlite3.OperationalError as error:
+            if getattr(error, "sqlite_errorcode", None) in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+                raise SystemExit("A digest writer is already running. Try again later.") from error
+            raise
+        _publish()
+
+
+def _publish():
     jobs, status = collect()
     if not any(isinstance(result, int) for result in status.values()):
         raise SystemExit("Every feed failed. The previous digest was preserved.")

@@ -8,3 +8,4 @@ gigradar.db
 *.db
 *.log
 digests/
+.digest-writer.sqlite3*
