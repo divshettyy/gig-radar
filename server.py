@@ -94,6 +94,60 @@ def api_sources():
         "interval": config.POLL_INTERVAL,
     })
 
+@app.route("/api/tracker", methods=["GET", "POST"])
+def api_tracker():
+    """Manual application tracker. POST only records what Vin did himself;
+    there is deliberately no apply/send endpoint anywhere in this app."""
+    if request.method == "GET":
+        return jsonify({"tracker": store.tracker_list(),
+                        "statuses": list(store.TRACKER_STATUSES)})
+    if not _is_local_request():
+        return jsonify({"error": "forbidden"}), 403
+    data = request.get_json(silent=True) or {}
+    if not data.get("job_id"):
+        return jsonify({"error": "job_id required"}), 400
+    try:
+        row = store.tracker_set(
+            data["job_id"], status=data.get("status"),
+            proposal=data.get("proposal"), notes=data.get("notes"),
+            follow_up_at=data.get("follow_up_at"))
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    return jsonify({"tracker": row, "sent": False, "auto_apply": False})
+
+@app.route("/api/proposal", methods=["POST"])
+def api_proposal():
+    """Draft a proposal from resume facts only and save it as a tracker
+    draft. Returns text for Vin to review/paste -- never sent anywhere."""
+    if not _is_local_request():
+        return jsonify({"error": "forbidden"}), 403
+    data = request.get_json(silent=True) or {}
+    job = store.job_by_id(data.get("job_id") or "")
+    if not job:
+        return jsonify({"error": "unknown job_id"}), 404
+    import proposal
+    facts, source = proposal.load_facts()
+    draft = proposal.draft_proposal(job, facts)
+    existing = store.tracker_get(job["id"]) or {}
+    status = existing.get("status")
+    row = store.tracker_set(job["id"],
+                            status=status if status not in (None, "saved") else "draft",
+                            proposal=draft)
+    return jsonify({"draft": draft, "tracker": row, "facts_source": source,
+                    "answers": proposal.saved_answers(facts),
+                    "sent": False, "auto_apply": False})
+
+@app.route("/api/followups")
+def api_followups():
+    """Due follow-up reminders with a draft text each (draft only)."""
+    import proposal
+    facts, _source = proposal.load_facts()
+    due = store.due_followups()
+    for d in due:
+        d["followup_draft"] = proposal.followup_draft(
+            d, facts, d.get("days_since_applied"))
+    return jsonify({"followups": due, "sent": False, "auto_apply": False})
+
 @app.route("/api/refresh", methods=["POST"])
 def api_refresh():
     if not _is_local_request():
