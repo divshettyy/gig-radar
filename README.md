@@ -4,13 +4,13 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](requirements.txt)
 
-**Find freelance work you can actually deliver with Claude — fast.** Gig Radar pulls remote, worldwide-eligible gigs (open to India and anywhere else) from a dozen job feeds, strips out the onsite/physical roles, scores each listing into a Claude-doable work category, dedupes the same gig across feeds, and pings you by email/SMS the moment a new one lands.
+**Find freelance work you can actually deliver with Claude — fast.** Gig Radar pulls remote, worldwide-eligible gigs (open to India and anywhere else) from 9 job feeds (6 public, 3 optional authenticated), strips out the onsite/physical roles, scores each listing into a Claude-doable work category, dedupes the same gig across feeds, and pings you by email/SMS the moment a new one lands.
 
-**▶ Live demo (no install, no account):** **[open the public dashboard artifact](https://claude.ai/artifact/4AD45Vbehy3qP1qQFVdNNp)** — 6 CORS-open public feeds + a directory of 40+ freelance/gig portals, read-only and safe to share.
+**▶ Live demo (no install, no account):** **[open the public dashboard artifact](https://claude.ai/artifact/4AD45Vbehy3qP1qQFVdNNp)** — 6 CORS-open public feeds + a directory of 40 freelance/gig portals, read-only and safe to share.
 
 Gig Radar is split into two parts:
 
-- **Frontend (public, read-only):** the shareable dashboard above — 6 public remote-job feeds and the 40+ portal directory, no account, no secrets.
+- **Frontend (public, read-only):** the shareable dashboard above — 6 public remote-job feeds and the 40-portal directory, no account, no secrets.
 - **Backend (this repo):** a small local Flask service that polls those same public feeds *and* your own authenticated accounts (Reddit r/forhire, Freelancer.com, optionally Upwork), dedupes everything into a local SQLite database, serves its own richer dashboard at `http://localhost:8787`, and fires an **email and/or SMS alert** on new gigs. Configure credentials in the backend’s local `.env`. Enabled integrations authenticate to their providers. Email alerts use Gmail SMTP and SMS alerts use Twilio. Keep `.env` out of shared dashboards and exports.
 
 ## How it works
@@ -36,7 +36,7 @@ flowchart LR
 | **Remote + signal filter** | Drops onsite and physical/non-remote roles automatically; tuned against false negatives |
 | **Cross-feed dedup** | SQLite store keyed by id, normalized `(company, title)` and canonical URL — the same gig cross-posted to 3 feeds shows once |
 | **New-gig alerts** | Email (Gmail SMTP) and/or SMS (Twilio); no first-run flood, safe no-ops when unconfigured |
-| **40+ portal directory** | A hand-curated list of freelance/gig platforms (incl. ones with no API) surfaced in the dashboard's Platforms tab, so nothing pollable *or* manual slips past you |
+| **40-portal directory** | A hand-curated list of freelance/gig platforms (incl. ones with no API) surfaced in the dashboard's Platforms tab, so nothing pollable *or* manual slips past you |
 | **Standalone Markdown digest** | `digest.py` writes a dated digest from public feeds only — no secrets, cron/cloud friendly |
 | **Runs 24/7** | `run.sh` venv bootstrap, or a systemd unit for boot start on Linux/WSL2 |
 
@@ -166,6 +166,10 @@ app credentials over HTTPS to each platform's own API — that's inherent to
 sudo bash ~/gig-radar/install-service.sh
 ```
 
+`gig-radar.service` is a template: the installer fills in your user and this
+checkout's path (no hardcoded username), so it works from any clone location.
+Preview the rendered unit without installing: `bash install-service.sh --print`.
+
 Starts automatically on boot and restarts on crash. Manage it:
 ```bash
 systemctl status gig-radar      # health
@@ -189,7 +193,7 @@ Replace `Ubuntu` with your distro name from `wsl -l -q`.
 
 ## Roadmap
 
-- [x] Test coverage for sources, store, poller, notify, digest and the local API (137 tests)
+- [x] Test coverage for sources, store, poller, notify, digest and the local API (212 tests)
 - [ ] Pluggable notification channels (Slack/Discord webhook, Pushover)
 - [ ] Per-domain alert filtering (only notify for selected categories)
 - [ ] Dockerfile for one-command deploy off WSL/systemd

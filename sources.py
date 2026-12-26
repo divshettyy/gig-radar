@@ -143,16 +143,19 @@ def src_wwr():
     return out[:60]
 
 def src_hn():
-    sid = "50338728"  # fallback: Nov 2026 "Who is hiring"
-    try:
-        s = _get("https://hn.algolia.com/api/v1/search_by_date?query=who%20is%20hiring"
-                 "&tags=story&hitsPerPage=20").json()
-        for h in s.get("hits", []):
-            if "who is hiring" in (h.get("title") or "").lower():
-                sid = h["objectID"]
-                break
-    except Exception:
-        pass
+    # Auto-find the current "Who is hiring" thread. No hardcoded fallback ID:
+    # a stale thread would silently serve last month's gigs as fresh. If the
+    # search fails, raise so the poller/digest report this feed as errored
+    # instead of ingesting old listings.
+    s = _get("https://hn.algolia.com/api/v1/search_by_date?query=who%20is%20hiring"
+             "&tags=story&hitsPerPage=20").json()
+    sid = None
+    for h in s.get("hits", []):
+        if "who is hiring" in (h.get("title") or "").lower() and h.get("objectID"):
+            sid = h["objectID"]
+            break
+    if not sid:
+        raise RuntimeError("could not find the current HN 'Who is hiring' thread")
     item = _get("https://hn.algolia.com/api/v1/items/" + str(sid)).json()
     out = []
     for c in (item.get("children") or [])[:80]:
@@ -301,15 +304,20 @@ def _rfc_ms(s):
     except Exception:
         return 0
 
-# name, fn, ttl seconds
-SOURCES = [
+# name, fn, ttl seconds. PUBLIC_SOURCES need no credentials and are the only
+# feeds digest.py may use (its "public feeds only, no secrets" contract);
+# AUTH_SOURCES use the owner's own tokens from .env.
+PUBLIC_SOURCES = [
     ("RemoteOK", src_remoteok, 3 * 3600),
     ("Remotive", src_remotive, 12 * 3600),
     ("Arbeitnow", src_arbeitnow, 3 * 3600),
     ("Jobicy", src_jobicy, 3 * 3600),
     ("WeWorkRemotely", src_wwr, 3 * 3600),
     ("HackerNews", src_hn, 6 * 3600),
+]
+AUTH_SOURCES = [
     ("Reddit r/forhire", src_reddit, 900),
     ("Freelancer.com", src_freelancer, 900),
     ("Upwork", src_upwork, 900),
 ]
+SOURCES = PUBLIC_SOURCES + AUTH_SOURCES

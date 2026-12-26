@@ -135,10 +135,18 @@ def test_hackernews_picks_the_hiring_thread_and_parses_comments(web):
     assert jobs[1]["url"] == "https://news.ycombinator.com/item?id=8"
 
 
-def test_hackernews_falls_back_when_search_fails(web):
+def test_hackernews_fails_loudly_when_search_fails(web):
+    # No stale hardcoded thread ID: a failed auto-find must error (the poller
+    # reports the feed as down) rather than serve an old month's gigs.
     web("search_by_date", status=500)
-    web("items/50338728", {"children": []})
-    assert sources.src_hn() == []
+    with pytest.raises(RuntimeError):
+        sources.src_hn()
+
+
+def test_hackernews_fails_loudly_when_no_hiring_thread(web):
+    web("search_by_date", {"hits": [{"title": "Ask HN: Freelancer?", "objectID": "1"}]})
+    with pytest.raises(RuntimeError, match="Who is hiring"):
+        sources.src_hn()
 
 
 def test_reddit_public_route_keeps_only_hiring_and_task_posts(web):

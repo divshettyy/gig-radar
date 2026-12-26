@@ -1,3 +1,5 @@
+# Template unit — do not copy verbatim. install-service.sh fills in
+# the service user and checkout path, then installs the rendered unit.
 [Unit]
 Description=Gig Radar job-alert backend
 After=network-online.target
@@ -5,9 +7,9 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-User=hakuza
-WorkingDirectory=/home/hakuza/gig-radar
-ExecStart=/home/hakuza/gig-radar/venv/bin/python server.py
+User=__GIG_RADAR_USER__
+WorkingDirectory=__GIG_RADAR_DIR__
+ExecStart="__GIG_RADAR_DIR__/venv/bin/python" server.py
 Restart=always
 RestartSec=10
 # load .env is handled inside config.py; keep secrets out of this unit
