@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Cleanup (counts, systemd, digest)**: README now says 9 feeds (6 public + 3 authenticated) and exactly 40 portals, matching code; `gig-radar.service` is a template the installer renders for your user/path (`install-service.sh --print` previews it, root service user refused); `digest.py` iterates public feeds only (`PUBLIC_SOURCES`), never the authenticated ones; HN feed drops its stale hardcoded fallback thread and errors loudly if auto-find fails. 7 new tests (212 total).
+
 - **Scam filter (pass 1)**: flags chat-app-only interviews (Telegram/WhatsApp/Signal), ID/passport/SSN requests before applying, and requests for seed phrases/private keys. Legit Telegram-bot and wallet-dev gigs are kept. 2 new tests.
 
 - **Classifier**: "AI Engineer"/"Claude agent builder"-style titles now map to AI (were code/other); Airtable maps to Spreadsheet. Word-boundary safe ("Airline", "Chai" stay out). 3 new tests. Note: dashboard.html keeps its own keyword copy.
