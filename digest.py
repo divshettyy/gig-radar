@@ -8,7 +8,10 @@ import tempfile
 import datetime
 
 from classify import classify, keep, LABELS
-from sources import SOURCES
+# Public feeds only: the digest is the no-secrets/cloud path, so it must
+# never call the authenticated feeds (Reddit/Freelancer/Upwork) even when
+# tokens happen to be present in .env.
+from sources import PUBLIC_SOURCES as SOURCES
 
 TOP = 60  # cap per digest
 
