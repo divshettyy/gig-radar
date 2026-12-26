@@ -150,4 +150,9 @@ def recent(limit=400):
             "loc": r["loc"], "desc": r["descr"], "src": r["src"], "dom": r["domain"],
             "isNew": r["first_seen"] >= cutoff,
         })
+    try:
+        import fit
+        fit.annotate(out)
+    except Exception:
+        pass  # dashboard must still load if scoring ever breaks
     return out
