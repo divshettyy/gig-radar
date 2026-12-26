@@ -15,7 +15,10 @@ def _digest(jobs, limit=15):
         if j.get("company"):
             bits.append(j["company"])
         bits.append(j.get("src", ""))
-        lines.append(" | ".join(b for b in bits if b) + "\n" + (j.get("url") or ""))
+        line = " | ".join(b for b in bits if b)
+        if isinstance(j.get("fit"), dict) and j["fit"].get("why"):
+            line += "\n  fit: " + str(j["fit"]["why"])
+        lines.append(line + "\n" + (j.get("url") or ""))
     extra = len(jobs) - limit
     if extra > 0:
         lines.append("...and %d more in the dashboard." % extra)

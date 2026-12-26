@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import store
 import notify
+import fit
 from classify import classify, keep
 from sources import SOURCES
 
@@ -115,9 +116,16 @@ def _poll_cycle(force=False):
         return []
 
     if fresh:
-        fresh.sort(key=lambda j: j.get("date") or 0, reverse=True)
-        print("[poll] %d new gig(s)" % len(fresh))
-        notify.alert(fresh)
+        # Rank by personal fit; instant-alert only the gigs at/above the
+        # threshold (eligible + not below the rate floor). The rest stay in
+        # the store for the daily digest/dashboard -- no alert spam, and
+        # nothing is ever auto-applied to.
+        instant, digest = fit.partition_alerts(fresh)
+        fresh = instant + digest
+        print("[poll] %d new gig(s), %d above fit threshold"
+              % (len(fresh), len(instant)))
+        if instant:
+            notify.alert(instant)
     return fresh
 
 if __name__ == "__main__":

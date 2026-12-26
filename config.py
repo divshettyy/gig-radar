@@ -51,6 +51,15 @@ MIN_POLL_INTERVAL = 300
 POLL_INTERVAL = _int("POLL_INTERVAL", 1200, minimum=MIN_POLL_INTERVAL)
 PORT = _port("PORT", 8787)
 
+# Personal fit scoring (fit.py): instant alert only at/above the threshold;
+# the rest wait for the digest/dashboard. Rate floor 0 = unset (known rates
+# then score neutrally). Scoring never auto-applies to anything.
+FIT_ALERT_THRESHOLD = _int("FIT_ALERT_THRESHOLD", 70, minimum=0, maximum=100)
+try:
+    FIT_RATE_FLOOR_USD_HR = max(0.0, float(_get("FIT_RATE_FLOOR_USD_HR") or 0))
+except ValueError:
+    FIT_RATE_FLOOR_USD_HR = 0.0
+
 # Generic client identity. We never put the user's personal email/name in
 # outbound User-Agent headers (privacy); job boards only need a stable UA.
 USER_AGENT = "gig-radar/1.0 (personal job aggregator)"

@@ -30,6 +30,8 @@ def sealed(monkeypatch, tmp_path):
     import requests
     for name in SECRETS:
         monkeypatch.setattr(config, name, "")
+    monkeypatch.setattr(config, "FIT_ALERT_THRESHOLD", 0)
+    monkeypatch.setattr(config, "FIT_RATE_FLOOR_USD_HR", 0.0)
     monkeypatch.setattr(smtplib, "SMTP_SSL", _blocked)
     monkeypatch.setattr(requests, "get", _blocked)
     monkeypatch.setattr(requests, "post", _blocked)
