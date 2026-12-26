@@ -8,3 +8,5 @@ gigradar.db
 *.db
 *.log
 digests/
+
+profile.local.json

@@ -38,6 +38,7 @@ flowchart LR
 | **New-gig alerts** | Email (Gmail SMTP) and/or SMS (Twilio); no first-run flood, safe no-ops when unconfigured |
 | **40-portal directory** | A hand-curated list of freelance/gig platforms (incl. ones with no API) surfaced in the dashboard's Platforms tab, so nothing pollable *or* manual slips past you |
 | **Standalone Markdown digest** | `digest.py` writes a dated digest from public feeds only — no secrets, cron/cloud friendly |
+| **Tracker + proposal drafts** | Per-gig status (saved/draft/applied/interview/won/lost/skipped), one-click proposal draft from resume facts only (`profile.example.json` -> `profile.local.json`), saved answers, follow-up reminders (applied +5d, interview +3d). Drafts only: never auto-applies or auto-sends |
 | **Runs 24/7** | `run.sh` venv bootstrap, or a systemd unit for boot start on Linux/WSL2 |
 
 ## Tech stack
@@ -127,6 +128,17 @@ Generate a standalone Markdown digest (no secrets needed, public feeds only):
 ```bash
 ./venv/bin/python digest.py   # writes digests/<UTC-date>.md
 ```
+
+### Tracker, proposal drafts and follow-ups
+
+Copy `profile.example.json` to `profile.local.json` and edit it to your resume
+facts (it is git-ignored). On any gig card, **Draft proposal** builds a tailored
+draft claiming only facts from that file and skills the gig asks for; rate,
+timeline and start date stay as `[placeholders]` for you to fill. The status
+dropdown records what you did yourself on the source site, and due follow-ups
+(applied +5 days, interview +3 days) are listed in the dashboard header with a
+draft text via `GET /api/followups`. There is no apply/send endpoint: applying
+and sending are always your manual steps.
 
 ## Security
 

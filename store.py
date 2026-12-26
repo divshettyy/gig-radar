@@ -28,6 +28,12 @@ def init():
             first_seen INTEGER)""")
         c.execute("CREATE INDEX IF NOT EXISTS idx_jobs_date ON jobs(date DESC, first_seen DESC)")
         c.execute("CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, val TEXT)")
+        # Application tracker: Vin's manual pipeline. Rows are created only by
+        # his dashboard actions -- nothing here applies or sends anything.
+        c.execute("""CREATE TABLE IF NOT EXISTS applications(
+            job_id TEXT PRIMARY KEY, status TEXT, proposal TEXT, notes TEXT,
+            applied_at INTEGER, follow_up_at INTEGER,
+            created_at INTEGER, updated_at INTEGER)""")
         # Cross-feed duplicate detection: the same gig is often posted on
         # several feeds under different ids.
         c.execute("CREATE TABLE IF NOT EXISTS seen_keys(key TEXT PRIMARY KEY)")
@@ -156,3 +162,104 @@ def recent(limit=400):
     except Exception:
         pass  # dashboard must still load if scoring ever breaks
     return out
+
+# --- Application tracker + follow-up reminders (manual pipeline only) ---
+TRACKER_STATUSES = ("saved", "draft", "applied", "interview", "won", "lost",
+                    "skipped")
+# Days until a follow-up reminder is due after entering a status, unless Vin
+# sets follow_up_at himself. Terminal/skipped rows never remind.
+_FOLLOW_UP_DAYS = {"applied": 5, "interview": 3}
+
+
+def _tracker_row(r):
+    return {"job_id": r["job_id"], "status": r["status"],
+            "proposal": r["proposal"] or "", "notes": r["notes"] or "",
+            "applied_at": r["applied_at"], "follow_up_at": r["follow_up_at"],
+            "created_at": r["created_at"], "updated_at": r["updated_at"]}
+
+
+def tracker_get(job_id):
+    with _lock, _conn() as c:
+        r = c.execute("SELECT * FROM applications WHERE job_id=?",
+                      (str(job_id),)).fetchone()
+    return _tracker_row(r) if r else None
+
+
+def tracker_list():
+    with _lock, _conn() as c:
+        rows = c.execute("SELECT * FROM applications "
+                         "ORDER BY updated_at DESC").fetchall()
+    return [_tracker_row(r) for r in rows]
+
+
+def tracker_set(job_id, status=None, proposal=None, notes=None,
+                follow_up_at=None, now=None):
+    """Create/update one tracker row. Status is Vin's manual record of what
+    HE did on the source site; setting "applied" sends nothing."""
+    if status is not None and status not in TRACKER_STATUSES:
+        raise ValueError("status must be one of %s" % (TRACKER_STATUSES,))
+    now = int(time.time()) if now is None else int(now)
+    existing = tracker_get(job_id) or {}
+    status = status or existing.get("status") or "saved"
+    applied_at = existing.get("applied_at")
+    if status == "applied" and not applied_at:
+        applied_at = now
+    if follow_up_at is None:
+        if status in _FOLLOW_UP_DAYS and existing.get("status") != status:
+            follow_up_at = now + _FOLLOW_UP_DAYS[status] * 86400
+        elif status in ("won", "lost", "skipped"):
+            follow_up_at = None
+        else:
+            follow_up_at = existing.get("follow_up_at")
+    row = {"job_id": str(job_id), "status": status,
+           "proposal": existing.get("proposal", "") if proposal is None else proposal,
+           "notes": existing.get("notes", "") if notes is None else notes,
+           "applied_at": applied_at, "follow_up_at": follow_up_at,
+           "created_at": existing.get("created_at") or now, "updated_at": now}
+    with _lock, _conn() as c:
+        c.execute("""INSERT INTO applications
+            (job_id,status,proposal,notes,applied_at,follow_up_at,created_at,updated_at)
+            VALUES(?,?,?,?,?,?,?,?)
+            ON CONFLICT(job_id) DO UPDATE SET status=excluded.status,
+              proposal=excluded.proposal, notes=excluded.notes,
+              applied_at=excluded.applied_at,
+              follow_up_at=excluded.follow_up_at,
+              updated_at=excluded.updated_at""",
+            (row["job_id"], row["status"], row["proposal"], row["notes"],
+             row["applied_at"], row["follow_up_at"], row["created_at"],
+             row["updated_at"]))
+    return row
+
+
+def due_followups(now=None):
+    """Tracker rows whose follow-up reminder is due (applied/interview only),
+    oldest first, joined with the job title/company/url when still stored."""
+    now = int(time.time()) if now is None else int(now)
+    with _lock, _conn() as c:
+        rows = c.execute(
+            """SELECT a.*, j.title, j.company, j.url FROM applications a
+               LEFT JOIN jobs j ON j.id = a.job_id
+               WHERE a.follow_up_at IS NOT NULL AND a.follow_up_at <= ?
+                 AND a.status IN ('applied','interview')
+               ORDER BY a.follow_up_at ASC""", (now,)).fetchall()
+    out = []
+    for r in rows:
+        d = _tracker_row(r)
+        d.update({"title": r["title"] or "", "company": r["company"] or "",
+                  "url": r["url"] or "",
+                  "days_since_applied": (
+                      max(0, (now - r["applied_at"]) // 86400)
+                      if r["applied_at"] else None)})
+        out.append(d)
+    return out
+
+
+def job_by_id(job_id):
+    with _lock, _conn() as c:
+        r = c.execute("SELECT * FROM jobs WHERE id=?", (str(job_id),)).fetchone()
+    if not r:
+        return None
+    return {"id": r["id"], "title": r["title"], "company": r["company"],
+            "url": r["url"], "tags": json.loads(r["tags"] or "[]"),
+            "salary": r["salary"], "loc": r["loc"], "desc": r["descr"],
+            "src": r["src"], "dom": r["domain"]}

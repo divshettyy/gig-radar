@@ -1,0 +1,36 @@
+{
+  "_comment": "Resume facts only. Copy to profile.local.json and edit; drafts claim nothing beyond this file. Rate/timeline are never stated here, so drafts leave placeholders.",
+  "answers": {
+    "availability": "Available immediately; currently on a career break.",
+    "languages": "English, Hindi, Kannada, Tulu",
+    "location": "Based in Udupi, India. Open to relocation; visa sponsorship required outside India.",
+    "rate": "[your rate]"
+  },
+  "availability": "available immediately, currently on a career break",
+  "certifications": [
+    "CEH v12",
+    "MCRTA/CRTP",
+    "CAISP"
+  ],
+  "education": "B.E. ECE, NMAMIT (2017-21)",
+  "employers": [
+    "Associate, Alvarez & Marsal (2025-26)",
+    "Aujas (2022-25)",
+    "Atos/Paladion (2021-22)"
+  ],
+  "experience": "4+ years in BFSI security consulting",
+  "in_progress": [
+    "HTB COAE",
+    "HTB CPTS"
+  ],
+  "location": "Udupi, India; open to relocation (visa sponsorship required outside India)",
+  "name": "Divith D Shetty",
+  "role": "Offensive Security Consultant (Web/API/Mobile/AI Security)",
+  "skills": [
+    "offensive security",
+    "Web/API security",
+    "mobile security",
+    "AI security",
+    "Python automation"
+  ]
+}

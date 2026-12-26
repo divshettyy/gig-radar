@@ -131,14 +131,14 @@ button.p{background:var(--accent);color:#042a1b;border-color:var(--accent)}
 <script>
 const $=s=>document.querySelector(s);
 const LABELS={ai:'AI / Chatbot',write:'Writing',code:'Coding',data:'Data / Research',seo:'SEO',deck:'Slides',trans:'Translation',sheet:'Spreadsheet',market:'Marketing',admin:'Resume / Admin',other:'Misc · try with Claude'};
-let ALL=[],refreshErr=''; const f={q:'',dom:new Set(),newOnly:false};
+let ALL=[],TRACKER={},refreshErr=''; const TSTATUSES=['saved','draft','applied','interview','won','lost','skipped']; const f={q:'',dom:new Set(),newOnly:false};
 function safeUrl(u){try{const p=new URL(String(u||'').trim());return(p.protocol==='http:'||p.protocol==='https:')?p.href:'';}catch(e){return '';}}
 function ago(ms){if(!ms)return'';const d=Date.now()-ms,h=36e5,day=864e5;if(d<h)return Math.max(1,Math.round(d/6e4))+'m ago';if(d<day)return Math.round(d/h)+'h ago';return Math.round(d/day)+'d ago';}
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
 async function jsonOrThrow(r){if(!r.ok){let msg='HTTP '+r.status;try{const d=await r.json();if(d&&d.error)msg+=' ('+d.error+')';}catch(e){}throw new Error(msg);}return r.json();}
 async function load(){
   try{
-    const [jobs,src]=await Promise.all([fetch('/api/jobs').then(jsonOrThrow),fetch('/api/sources').then(jsonOrThrow)]);
+    const [jobs,src,tr,fu]=await Promise.all([fetch('/api/jobs').then(jsonOrThrow),fetch('/api/sources').then(jsonOrThrow),fetch('/api/tracker').then(jsonOrThrow).catch(()=>({tracker:[]})),fetch('/api/followups').then(jsonOrThrow).catch(()=>({followups:[]} ))]); TRACKER={}; (tr.tracker||[]).forEach(t=>TRACKER[t.job_id]=t); window._followups=fu.followups||[];
     ALL=jobs; renderMeta(src); chips(); render();
   }catch(e){ $('#meta').textContent='Backend not reachable — is server.py running?'; }
 }
@@ -159,7 +159,7 @@ function renderMeta(src){
     if(tips.length)c.title=tips.join(' — ');
     m.appendChild(c);
   });
-  if(refreshErr)m.appendChild(el('span','rerr',refreshErr));
+  if(window._followups&&window._followups.length)m.appendChild(el('span','rerr','Follow-ups due: '+window._followups.map(d=>(d.title||d.job_id)).join('; '))); if(refreshErr)m.appendChild(el('span','rerr',refreshErr));
   document.title=(n?'('+n+') ':'')+'Gig Radar (local)';
 }
 function chips(){
@@ -197,6 +197,15 @@ function render(){
     fa.appendChild(el('span',null,'⏱ '+(ago(j.date)||'recent')));
     fa.appendChild(el('span',null,'via '+j.src)); c.appendChild(fa);
     if(url){const ap=el('a','apply','Apply / view →'); ap.href=url; ap.target='_blank'; ap.rel='noopener noreferrer'; c.appendChild(ap);}
+    const act=el('div','facts');
+    const db=el('button',null,'Draft proposal'); db.type='button';
+    db.onclick=async()=>{db.disabled=true;try{const r=await fetch('/api/proposal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({job_id:j.id})}).then(jsonOrThrow); TRACKER[j.id]=r.tracker; const pre=el('pre','desc',r.draft+'\n\n[Draft only - not sent. Review, fill placeholders, paste it yourself.]'); c.appendChild(pre); const cp=el('button',null,'Copy draft'); cp.onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(r.draft); c.appendChild(cp);}catch(e){c.appendChild(el('div','rerr','Draft failed: '+e.message));} db.disabled=false;};
+    act.appendChild(db);
+    const sel=document.createElement('select'); sel.setAttribute('aria-label','Tracker status');
+    const cur=(TRACKER[j.id]||{}).status||'saved';
+    TSTATUSES.forEach(st=>{const o=document.createElement('option');o.value=st;o.textContent=st;o.selected=st===cur;sel.appendChild(o);});
+    sel.onchange=async()=>{try{const r=await fetch('/api/tracker',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({job_id:j.id,status:sel.value})}).then(jsonOrThrow);TRACKER[j.id]=r.tracker;}catch(e){sel.value=cur;}};
+    act.appendChild(sel); c.appendChild(act);
     fr.appendChild(c);
   });
   g.appendChild(fr);
